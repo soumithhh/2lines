@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Tracking Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for table */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-200 transition-colors duration-200">
+
+    <!-- Navbar -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <svg class="h-8 w-8 text-indigo-600 dark:text-indigo-400 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">A Tale of Two Times!</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Date Filter -->
+                    <select id="dateRangeFilter" onchange="applyFilter()" class="block w-full pl-3 pr-10 py-2 text-sm border-gray-300 dark:border-slate-600 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-white dark:bg-slate-700 dark:text-white transition-colors">
+                        <option value="all">All Time</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="7">Last 7 Days</option>
+                    </select>
+
+                    <!-- Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+                        <!-- Sun Icon -->
+                        <svg id="sunIcon" class="hidden w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <!-- Half Moon Icon -->
+                        <svg id="moonIcon" class="block w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Chart Section (Top) -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-8 transition-colors">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Trends Over Time (Minutes)</h2>
+                <div class="flex gap-2">
+                    <button onclick="updateChartType('line')" class="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">Line</button>
+                    <button onclick="updateChartType('bar')" class="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">Bar</button>
+                </div>
+            </div>
+            <div class="relative h-80 w-full mb-6">
+                <canvas id="timeChart"></canvas>
+            </div>
+            <!-- Description Section -->
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    This visualization tracks the daily fluctuation of <strong>Screen Time</strong> (in indigo) versus <strong>Reading Time</strong> (in emerald). It highlights the inverse relationship often found between digital consumption and focused reading. Large gaps between the lines indicate days dominated by digital activity, while converging lines represent a more balanced lifestyle.
+                </p>
+            </div>
+        </div>
+
+        <!-- Stats Cards (Middle) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+            <!-- Streak Card -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col transition-colors">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Reading Streak</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-3xl font-bold text-orange-500" id="readingStreak">--</span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400">days</span>
+                </div>
+            </div>
+
+            <!-- Card 1 -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col transition-colors">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Avg Screen Time</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-3xl font-bold text-indigo-600 dark:text-indigo-400" id="avgScreen">--</span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400">min/day</span>
+                </div>
+            </div>
+            <!-- Card 2 -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col transition-colors">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Avg Reading Time</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-3xl font-bold text-emerald-600 dark:text-emerald-400" id="avgRead">--</span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400">min/day</span>
+                </div>
+            </div>
+             <!-- Card 3 -->
+             <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col transition-colors">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Total Screen Time</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-3xl font-bold text-slate-800 dark:text-slate-100" id="totalScreen">--</span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400">minutes</span>
+                </div>
+            </div>
+            <!-- Card 4 -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col transition-colors">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Total Reading Time</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-3xl font-bold text-slate-800 dark:text-slate-100" id="totalRead">--</span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400">minutes</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table Section -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Detailed Log</h2>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-xs uppercase tracking-wider font-semibold">
+                            <th class="px-6 py-4 border-b border-slate-200 dark:border-slate-600">Date</th>
+                            <th class="px-6 py-4 border-b border-slate-200 dark:border-slate-600 text-indigo-600 dark:text-indigo-400">Screen Time (min)</th>
+                            <th class="px-6 py-4 border-b border-slate-200 dark:border-slate-600 text-emerald-600 dark:text-emerald-400">Reading Time (min)</th>
+                            <th class="px-6 py-4 border-b border-slate-200 dark:border-slate-600">Balance Ratio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="text-sm text-slate-700 dark:text-slate-300 divide-y divide-slate-100 dark:divide-slate-700">
+                        <!-- Rows generated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 mt-12 py-8 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 text-center text-slate-400 dark:text-slate-500 text-sm">
+            <p>&copy; 2026 Analytics Dashboard. Generated for personal tracking.</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. Raw Data Input ---
+        const rawData = [
+            { date: "Saturday, 31 January 2026", screen: 366, read: 99 },
+            { date: "Friday, 30 January 2026", screen: 278, read: 105 },
+            { date: "Thursday, 29 January 2026", screen: 430, read: 56 },
+            { date: "Wednesday, 28 January 2026", screen: 378, read: 70 },
+            { date: "Tuesday, 27 January 2026", screen: 493, read: 47 },
+            { date: "Monday, 26 January 2026", screen: 343, read: 105 },
+            { date: "Sunday, 25 January 2026", screen: 281, read: 125 },
+            { date: "Saturday, 24 January 2026", screen: 502, read: 126 },
+            { date: "Friday, 23 January 2026", screen: 291, read: 77 },
+            { date: "Thursday, 22 January 2026", screen: 348, read: 59 },
+            { date: "Wednesday, 21 January 2026", screen: 278, read: 108 },
+            { date: "Tuesday, 20 January 2026", screen: 393, read: 77 },
+            { date: "Monday, 19 January 2026", screen: 402, read: 176 },
+            { date: "Sunday, 18 January 2026", screen: 378, read: 120 },
+            { date: "Saturday, 17 January 2026", screen: 345, read: 133 },
+            { date: "Friday, 16 January 2026", screen: 468, read: 137 },
+            { date: "Thursday, 15 January 2026", screen: 329, read: 72 },
+            { date: "Wednesday, 14 January 2026", screen: 414, read: 37 },
+            { date: "Tuesday, 13 January 2026", screen: 149, read: 57 },
+            { date: "Monday, 12 January 2026", screen: 290, read: 46 },
+            { date: "Sunday, 11 January 2026", screen: 428, read: 31 },
+            { date: "Saturday, 10 January 2026", screen: 281, read: 67 },
+            { date: "Friday, 9 January 2026", screen: 276, read: 73 },
+            { date: "Thursday, 8 January 2026", screen: 429, read: 110 },
+            { date: "Wednesday, 7 January 2026", screen: 282, read: 131 },
+            { date: "Tuesday, 6 January 2026", screen: 373, read: 86 },
+            { date: "Monday, 5 January 2026", screen: 365, read: 121 },
+            { date: "Sunday, 4 January 2026", screen: 242, read: 27 },
+            { date: "Saturday, 3 January 2026", screen: 517, read: 31 },
+            { date: "Friday, 2 January 2026", screen: 349, read: 27 },
+            { date: "Thursday, 1 January 2026", screen: 424, read: 25 },
+            { date: "Saturday, 7 February 2026", screen: 231, read: 43 },
+            { date: "Friday, 6 February 2026", screen: 181, read: 66 },
+            { date: "Thursday, 5 February 2026", screen: 188, read: 67 },
+            { date: "Wednesday, 4 February 2026", screen: 204, read: 83 },
+            { date: "Tuesday, 3 February 2026", screen: 150, read: 64 },
+            { date: "Monday, 2 February 2026", screen: 307, read: 69 },
+            { date: "Sunday, 1 February 2026", screen: 159, read: 60 }
+        ];
+
+        // --- 2. Process Data ---
+        const allData = rawData.map(item => {
+            return {
+                ...item,
+                dateObj: new Date(item.date),
+                shortDate: new Date(item.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+            };
+        }).sort((a, b) => a.dateObj - b.dateObj);
+
+        // --- 3. Dark Mode Logic ---
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const sun = document.getElementById('sunIcon');
+            const moon = document.getElementById('moonIcon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+                localStorage.theme = 'light';
+                updateChartColors(false);
+            } else {
+                html.classList.add('dark');
+                sun.classList.remove('hidden');
+                moon.classList.add('hidden');
+                localStorage.theme = 'dark';
+                updateChartColors(true);
+            }
+        }
+
+        // --- 4. Render Functions ---
+
+        function renderStats(data) {
+            const totalScreen = data.reduce((acc, curr) => acc + curr.screen, 0);
+            const totalRead = data.reduce((acc, curr) => acc + curr.read, 0);
+            const avgScreen = data.length ? (totalScreen / data.length) : 0;
+            const avgRead = data.length ? (totalRead / data.length) : 0;
+
+            document.getElementById('avgScreen').textContent = avgScreen.toFixed(0);
+            document.getElementById('avgRead').textContent = avgRead.toFixed(0);
+            document.getElementById('totalScreen').textContent = totalScreen.toLocaleString();
+            document.getElementById('totalRead').textContent = totalRead.toLocaleString();
+
+            let streak = 0;
+            for (let i = allData.length - 1; i >= 0; i--) {
+                if (allData[i].read > 0) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            document.getElementById('readingStreak').textContent = streak;
+        }
+
+        function renderTable(data) {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = ''; 
+            const displayData = [...data].reverse();
+
+            displayData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors border-b border-slate-100 dark:border-slate-700";
+                
+                const ratio = row.screen > 0 ? ((row.read / row.screen) * 100).toFixed(0) : 0;
+                let ratioColor = ratio > 30 ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 dark:text-emerald-400' : 'text-slate-500 bg-slate-100 dark:bg-slate-700 dark:text-slate-400';
+                
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-slate-800 dark:text-slate-200">${row.date}</td>
+                    <td class="px-6 py-4 dark:text-slate-300">${row.screen}</td>
+                    <td class="px-6 py-4 dark:text-slate-300">${row.read}</td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${ratioColor}">
+                            ${ratio}% of Screen
+                        </span>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        let chartInstance;
+        let currentChartType = 'line';
+
+        function updateChartColors(isDark) {
+            if (!chartInstance) return;
+            const textColor = isDark ? '#94a3b8' : '#475569';
+            const gridColor = isDark ? '#334155' : '#f1f5f9';
+            const tooltipBg = isDark ? 'rgba(30, 41, 59, 0.9)' : 'rgba(255, 255, 255, 0.9)';
+            const tooltipText = isDark ? '#f8fafc' : '#1e293b';
+
+            chartInstance.options.scales.x.ticks.color = textColor;
+            chartInstance.options.scales.y.ticks.color = textColor;
+            chartInstance.options.scales.y.grid.color = gridColor;
+            chartInstance.options.scales.y.title.color = textColor;
+            chartInstance.options.plugins.legend.labels.color = textColor;
+            chartInstance.options.plugins.tooltip.backgroundColor = tooltipBg;
+            chartInstance.options.plugins.tooltip.titleColor = tooltipText;
+            chartInstance.options.plugins.tooltip.bodyColor = tooltipText;
+            chartInstance.update();
+        }
+
+        function renderChart(data, type) {
+            const ctx = document.getElementById('timeChart').getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            if (chartInstance) chartInstance.destroy();
+
+            const textColor = isDark ? '#94a3b8' : '#475569';
+            const gridColor = isDark ? '#334155' : '#f1f5f9';
+
+            chartInstance = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: data.map(d => d.shortDate),
+                    datasets: [
+                        {
+                            label: 'Screen Time',
+                            data: data.map(d => d.screen),
+                            borderColor: '#6366f1',
+                            backgroundColor: type === 'bar' ? '#6366f1' : 'rgba(99, 102, 241, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Reading Time',
+                            data: data.map(d => d.read),
+                            borderColor: '#10b981',
+                            backgroundColor: type === 'bar' ? '#10b981' : 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        tooltip: {
+                            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+                            titleColor: isDark ? '#f8fafc' : '#1e293b',
+                            bodyColor: isDark ? '#f8fafc' : '#475569',
+                            borderColor: isDark ? '#475569' : '#e2e8f0',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                label: (ctx) => ctx.dataset.label + ': ' + ctx.parsed.y + ' min'
+                            }
+                        },
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: { usePointStyle: true, boxWidth: 8, color: textColor }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: textColor, maxRotation: 45, minRotation: 45, font: { size: 10 } } },
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { borderDash: [2, 4], color: gridColor }, 
+                            ticks: { color: textColor },
+                            title: { display: true, text: 'Minutes', color: textColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 5. Filtering Logic ---
+        function applyFilter() {
+            const range = document.getElementById('dateRangeFilter').value;
+            let filteredData = [...allData];
+
+            if (range !== 'all') {
+                const days = parseInt(range);
+                const lastDate = allData[allData.length - 1].dateObj;
+                const cutoffDate = new Date(lastDate);
+                cutoffDate.setDate(lastDate.getDate() - days);
+                filteredData = allData.filter(d => d.dateObj > cutoffDate);
+            }
+
+            renderStats(filteredData);
+            renderTable(filteredData);
+            renderChart(filteredData, currentChartType);
+        }
+
+        window.updateChartType = function(type) {
+            currentChartType = type;
+            applyFilter();
+        };
+
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('sunIcon').classList.remove('hidden');
+            document.getElementById('moonIcon').classList.add('hidden');
+        } else {
+            document.documentElement.classList.remove('dark');
+            document.getElementById('sunIcon').classList.add('hidden');
+            document.getElementById('moonIcon').classList.remove('hidden');
+        }
+
+        applyFilter();
+    </script>
+</body>
+</html>
